@@ -1,0 +1,23 @@
+module.exports = {
+  meta: require('../../san-shang-lab/lib/fortune/meta.js'),
+  zodiacEngine: require('../../san-shang-lab/packages/fortune/lib/fortune/engine.js'),
+  xiaoliuren: require('../../san-shang-lab/packages/fortune/lib/fortune/xiaoliuren/index.js'),
+  meihuaCast: require('../../san-shang-lab/packages/fortune/lib/fortune/meihua/cast.js'),
+  meihuaReading: require('../../san-shang-lab/packages/fortune/lib/fortune/meihua/reading.js'),
+  hexagramCast: require('../../san-shang-lab/packages/fortune/lib/fortune/hexagram/cast.js'),
+  hexagramData: require('../../san-shang-lab/packages/fortune/lib/fortune/hexagram/data.js'),
+  nameWuge: require('../../san-shang-lab/packages/fortune/lib/fortune/name/wuge.js'),
+  tarotDraw: require('../../san-shang-lab/packages/fortune/lib/fortune/western/tarot/draw.js'),
+  natal: require('../../san-shang-lab/packages/fortune/lib/fortune/western/natal.js'),
+  baziPillars: require('../../san-shang-lab/packages/fortune/lib/fortune/bazi/pillars.js'),
+  baziWuxing: require('../../san-shang-lab/packages/fortune/lib/fortune/bazi/wuxing.js'),
+  baziRelations: require('../../san-shang-lab/packages/fortune/lib/fortune/bazi/relations.js'),
+  ziwei: require('../../san-shang-lab/packages/fortune/lib/fortune/ziwei/chart.js'),
+  play: require('../../san-shang-lab/packages/fortune/lib/fortune/play/index.js'),
+  matters: require('../../san-shang-lab/packages/fortune/lib/fortune/matters/index.js'),
+  readings: require('../../san-shang-lab/packages/fortune/lib/fortune/readings/index.js'),
+  readingsExtra: require('../../san-shang-lab/packages/fortune/lib/fortune/readings/extra.js'),
+  farm: require('../../san-shang-lab/packages/fortune/lib/fortune/farm/index.js'),
+  dayun: require('../../san-shang-lab/packages/fortune/lib/fortune/bazi/dayun.js'),
+  localExtras: require('../../san-shang-lab/packages/fortune/lib/fortune/local-extras.js')
+};

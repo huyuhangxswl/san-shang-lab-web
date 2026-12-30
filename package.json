@@ -1,0 +1,34 @@
+{
+  "name": "zihua-web",
+  "private": true,
+  "version": "1.0.0",
+  "description": "自画像 · 把测评、情境训练和成长记录装进一个轻盈的网页",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && vite build",
+    "start": "node server.mjs",
+    "preview": "node server.mjs",
+    "test": "node scripts/smoke-test.mjs",
+    "test:ai": "node scripts/ai-smoke-test.mjs",
+    "test:fortune": "node scripts/fortune-smoke-test.mjs",
+    "check:a11y": "node scripts/axe-check.mjs && node scripts/axe-dark-check.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.8"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
+  }
+}

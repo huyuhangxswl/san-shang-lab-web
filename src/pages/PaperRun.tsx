@@ -1,0 +1,151 @@
+import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, Info, Save } from 'lucide-react';
+import { FocusShell } from '../components/Layout';
+import { ProgressBar } from '../components/UI';
+import { createId } from '../lib/helpers';
+import { clearPaperDraft, evaluatePaperDraft, readPaperDraft, savePaperDraft } from '../lib/paper';
+import { useApp } from '../lib/storage';
+import type { PaperDraft, PaperRecord } from '../lib/types';
+
+const LIKERT = ['很不符合', '不太符合', '一般', '比较符合', '非常符合'];
+
+export default function PaperRun() {
+  const navigate = useNavigate();
+  const { addPaper } = useApp();
+  const [draft, setDraft] = useState<PaperDraft | null>(() => readPaperDraft());
+  const submitted = useRef(false);
+
+  if (!draft) {
+    return (
+      <FocusShell title="自主出题" onClose={() => navigate('/builder')}>
+        <div className="not-found">
+          <div className="not-found-art"><ArrowLeft size={34} /></div>
+          <h1>还没有正在做的练习卷</h1>
+          <button className="btn btn-primary" onClick={() => navigate('/builder')}>去组一张卷</button>
+        </div>
+      </FocusShell>
+    );
+  }
+
+  const current = draft.questions[draft.index] || draft.questions[0];
+  const total = draft.questions.length;
+  const answer = draft.answers[current.id];
+  const answeredCount = Object.keys(draft.answers).length;
+  const isLast = draft.index === total - 1;
+  const minutesLeft = Math.max(1, Math.ceil(((total - draft.index) * 0.25)));
+
+  const update = (next: PaperDraft) => {
+    setDraft(next);
+    savePaperDraft(next);
+  };
+
+  const selectAnswer = (value: number) => {
+    if (submitted.current) return;
+    update({ ...draft, answers: { ...draft.answers, [current.id]: value } });
+  };
+
+  const goTo = (index: number) => update({ ...draft, index: Math.max(0, Math.min(total - 1, index)) });
+
+  const submit = () => {
+    if (submitted.current) return;
+    const missing = draft.questions.find((q) => typeof draft.answers[q.id] !== 'number');
+    if (missing) {
+      goTo(draft.questions.findIndex((q) => q.id === missing.id));
+      return;
+    }
+    submitted.current = true;
+    const evaluated = evaluatePaperDraft(draft);
+    const record: PaperRecord = {
+      id: createId('paper'),
+      type: 'paper',
+      ts: Date.now(),
+      title: draft.title,
+      count: evaluated.count,
+      highlights: evaluated.highlights,
+      summary: evaluated.summary,
+    };
+    addPaper(record);
+    clearPaperDraft();
+    navigate(`/paper-result/${record.id}`, { replace: true });
+  };
+
+  const next = () => {
+    if (!answer) return;
+    if (isLast) submit();
+    else goTo(draft.index + 1);
+  };
+
+  return (
+    <FocusShell title="自主练习卷" eyebrow={`${answeredCount} / ${total} 已答`} onClose={() => navigate('/builder')}>
+      <div className="quiz-page paper-run-page">
+        <div className="quiz-progress-row">
+          <span className="quiz-count"><strong>{String(draft.index + 1).padStart(2, '0')}</strong><i>/ {String(total).padStart(2, '0')}</i></span>
+          <div className="quiz-progress"><ProgressBar value={((draft.index + 1) / total) * 100} color="#a05e45" /></div>
+          <span className="quiz-time">约剩 {minutesLeft} 分钟</span>
+        </div>
+
+        <div className="quiz-layout">
+          <main className="quiz-card paper-quiz-card">
+            <div className="quiz-watermark" aria-hidden="true">{String(draft.index + 1).padStart(2, '0')}</div>
+            <p className="quiz-group">{current.sourceName}</p>
+            <h1 className="quiz-question">{current.text}</h1>
+
+            {current.options ? (
+              <div className="binary-options" role="group" aria-label="选择更符合的一项">
+                {current.options.map((opt, i) => (
+                  <button key={opt.value} className={`binary-option ${answer === i + 1 ? 'is-selected' : ''}`} onClick={() => selectAnswer(i + 1)} aria-pressed={answer === i + 1}>
+                    <span className="binary-key">{i + 1}</span>
+                    <span>{opt.label}</span>
+                    <span className="binary-check">{answer === i + 1 && <Check size={18} />}</span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="likert-options" role="group" aria-label="选择符合程度">
+                {LIKERT.map((label, i) => {
+                  const value = i + 1;
+                  const selected = answer === value;
+                  return (
+                    <button key={label} className={`likert-option ${selected ? 'is-selected' : ''}`} onClick={() => selectAnswer(value)} aria-pressed={selected}>
+                      <span className="likert-number">{value}</span>
+                      <span className="likert-label">{label}</span>
+                      <span className="likert-radio">{selected && <span />}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="quiz-actions">
+              <button className="btn btn-ghost" onClick={() => goTo(draft.index - 1)} disabled={draft.index === 0}><ArrowLeft size={17} /> 上一题</button>
+              <button className="btn btn-primary" onClick={next} disabled={!answer}>
+                {isLast ? '生成我的画像' : '下一题'} {isLast ? <CheckCircle2 size={17} /> : <ArrowRight size={17} />}
+              </button>
+            </div>
+            <p className="quiz-save-state"><Save size={13} /> 已自动保存</p>
+          </main>
+
+          <aside className="answer-sheet">
+            <header className="answer-sheet-head">
+              <div><p className="section-kicker">答题卡</p><h2>{answeredCount}<span> / {total}</span></h2></div>
+              <span className="sheet-ring">{Math.round((answeredCount / total) * 100)}%</span>
+            </header>
+            <div className="sheet-grid" role="group" aria-label="题目导航">
+              {draft.questions.map((q, i) => {
+                const done = typeof draft.answers[q.id] === 'number';
+                return (
+                  <button key={q.id} className={`${i === draft.index ? 'is-current' : ''} ${done ? 'is-answered' : ''}`} onClick={() => goTo(i)} aria-label={`第 ${i + 1} 题${done ? '，已答' : '，未答'}`} aria-current={i === draft.index ? 'step' : undefined}>
+                    {done ? <Check size={13} /> : i + 1}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="sheet-legend"><span><i className="is-current" /> 当前</span><span><i className="is-answered" /> 已答</span></div>
+            <p className="sheet-note"><Info size={13} /> 关掉页面后，已答的题目会留在这里</p>
+          </aside>
+        </div>
+      </div>
+    </FocusShell>
+  );
+}
